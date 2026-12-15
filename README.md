@@ -80,9 +80,37 @@ Settings > **Reminders**: press **Turn on here** (the browser asks for permissio
 Web limit: a website can only notify while Setly is open in a tab or installed app. True background push to a closed
 browser needs a push server, which is not part of this stage.
 
+## Android app (stage 5)
+
+The Android app is the same web code wrapped with Capacitor (`android/`). Differences inside the app:
+
+- **Reminders are scheduled on the phone** (`LocalNotifications`) for the next 14 days and rebuilt whenever your plan,
+  times or progress change, so they arrive with the app closed and a finished day cancels its own reminder. Open the
+  app now and then to top the window up. For on-time delivery allow "Alarms & reminders" for Setly in Android Settings.
+- **Google sign-in** opens the system browser (Google refuses embedded webviews) and returns through the link
+  `app.setly.android://login-callback`.
+- Assets ship inside the APK, so there is no service worker there.
+
+Supabase setup for the app: Authentication > URL Configuration > Redirect URLs, add `app.setly.android://login-callback`.
+
+**Easiest: let GitHub build it.** Push to `main` (or Actions > "Build Android APK" > Run workflow), then download
+`setly-debug-apk` from the run's Artifacts (a few MB). To include accounts and sync, first add the repository secrets
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Nothing needs installing on your PC.
+
+**Or build locally** (needs JDK 21 and the Android SDK with platform 37; set `ANDROID_HOME`):
+
+```powershell
+npm run build:android            # web bundle in native mode + cap sync
+cd android
+.\gradlew.bat assembleDebug      # APK: android\app\build\outputs\apk\debug\app-debug.apk
+```
+
+Copy the APK to your phone and open it (allow "install unknown apps" for your file manager). The Supabase keys are
+read from `.env.local` at build time, so create that file before building if you want accounts in the app.
+`npm run icons` regenerates the launcher icon, splash screen and PWA icons from `scripts/make-icons.mjs`.
+
 ## Known limits
 
 - Sync is last-write-wins per account. Editing on two devices while one is offline keeps only the newer copy.
-- The PWA icon is an SVG; add 192/512 px PNGs before relying on "Install app" in every browser.
 - Timers run on the wall clock, but a phone that locks its screen may still silence the bell until you unlock it.
-- The Android APK comes in stage 5.
+- The debug APK is signed with Android's debug key: fine for sideloading, not for the Play Store.

@@ -3,13 +3,15 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
-export default defineConfig({
+// `vite build --mode native` is the Android build: assets ship inside the APK, so no service worker.
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
+      disable: mode === 'native',
       registerType: 'autoUpdate',
-      workbox: { importScripts: ['sw-notify.js'] },
       includeAssets: ['favicon.svg'],
+      workbox: { importScripts: ['sw-notify.js'] },
       manifest: {
         name: 'Setly',
         short_name: 'Setly',
@@ -18,8 +20,13 @@ export default defineConfig({
         background_color: '#0d0e11',
         display: 'standalone',
         start_url: '.',
-        icons: [{ src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
       },
     }),
   ],
-})
+}))

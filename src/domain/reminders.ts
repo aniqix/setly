@@ -35,6 +35,20 @@ function pending(data: AppData, appDay: string) {
   return p.total > 0 && p.done < p.total ? p : null
 }
 
+/** Notification text for a day, or null when there is nothing left to do (rest or finished). */
+export function describeReminder(data: AppData, appDay: string): { title: string; body: string; workout: string } | null {
+  const p = pending(data, appDay)
+  if (!p) return null
+  const workout = templateFor(data, appDay)?.name ?? 'Workout'
+  const left = p.total - p.done
+  const exercises = plannedItems(data, appDay).length
+  return {
+    workout,
+    title: `Time for your ${workout} workout`,
+    body: `${exercises} ${exercises === 1 ? 'exercise' : 'exercises'}, ${left} ${left === 1 ? 'set' : 'sets'} to go. Tap to start.`,
+  }
+}
+
 export interface Reminder {
   /** Stable id: calendar date and time, e.g. 2026-01-05:18:00 */
   key: string
@@ -84,18 +98,9 @@ export function dueReminders(data: AppData, now: Date, fired: ReadonlySet<string
       if (fired.has(key)) continue
       seen.push(key)
       const appDay = dayKey(when)
-      const p = pending(data, appDay)
-      if (!p) continue
-      const workout = templateFor(data, appDay)?.name ?? 'Workout'
-      const left = p.total - p.done
-      const exercises = plannedItems(data, appDay).length
-      if (!latest || when > latest.at) {
-        latest = {
-          key, at: when, time, appDay, workout,
-          title: `Time for your ${workout} workout`,
-          body: `${exercises} ${exercises === 1 ? 'exercise' : 'exercises'}, ${left} ${left === 1 ? 'set' : 'sets'} to go. Tap to start.`,
-        }
-      }
+      const text = describeReminder(data, appDay)
+      if (!text) continue
+      if (!latest || when > latest.at) latest = { key, at: when, time, appDay, ...text }
     }
   }
   return { fire: latest, seen }

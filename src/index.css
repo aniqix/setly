@@ -12,6 +12,9 @@
   --glass-border: rgba(255, 255, 255, 0.09);
   --radius: 16px;
   --sidebar: 232px;
+  /* status-bar inset: env() in browsers, the Capacitor-provided variable inside the Android app */
+  --sat: max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px));
+  --sab: max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
   color-scheme: dark;
 }
 [data-theme='light'] {
@@ -62,10 +65,10 @@ button { cursor: pointer; }
 .navlink.active svg { color: var(--accent); }
 .sync-note { margin-top: auto; padding: 12px; font-size: 13px; color: var(--muted); }
 
-.main { padding: 20px 16px calc(112px + env(safe-area-inset-bottom)); max-width: 1040px; margin: 0 auto; }
+.main { padding: calc(20px + var(--sat)) 16px calc(112px + var(--sab)); max-width: 1040px; margin: 0 auto; }
 
 .bottomnav {
-  position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20;
+  position: fixed; left: 12px; right: 12px; bottom: calc(12px + var(--sab)); z-index: 20;
   display: flex; justify-content: space-around; padding: 8px;
   background: var(--glass); border: 1px solid var(--glass-border); border-radius: 28px;
   backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%);
@@ -181,7 +184,7 @@ label.field { display: grid; gap: 6px; font-size: 13px; color: var(--muted); fon
 .hcol small { font-size: 11px; color: var(--muted); }
 
 /* ---------- login ---------- */
-.login { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.login { min-height: 100vh; display: grid; place-items: center; padding: calc(20px + var(--sat)) 20px 20px; }
 .login .card { width: 100%; max-width: 400px; display: grid; gap: 14px; padding: 26px; }
 .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
@@ -190,7 +193,7 @@ label.field { display: grid; gap: 6px; font-size: 13px; color: var(--muted); fon
 
 /* ---------- guided session ---------- */
 .btn.big { min-height: 56px; font-size: 18px; padding: 12px 28px; border-radius: 16px; }
-.session { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+.session { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; padding: calc(16px + var(--sat)) 16px calc(24px + var(--sab)); }
 .session-head { display: flex; align-items: center; gap: 12px; }
 .session-head .bar { margin: 6px 0 0; height: 8px; }
 .session-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 16px 0; }

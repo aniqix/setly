@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Bell, BellOff, Plus, X } from 'lucide-react'
 import { useStore } from '../store'
-import { enableReminders, getPermission, showReminder, useDeviceReminders } from '../notify'
+import { enableReminders, showReminder, useDeviceReminders, usePermission } from '../notify'
+import { isNative } from '../platform'
 import { DEFAULT_REMINDER_TIME, isValidTime, reminderTimes, setTimesFor, upcomingReminders } from '../domain/reminders'
 import { weekdayName } from '../domain/dates'
 
@@ -51,11 +52,11 @@ export function RemindersCard() {
   const [quick, setQuick] = useState(DEFAULT_REMINDER_TIME)
 
   const next = upcomingReminders(data, new Date(), 14)[0]
-  const perm = getPermission()
+  const perm = usePermission(enabled)
 
   const turnOn = async () => {
     const r = await enableReminders()
-    setMessage(r.ok ? null : r.message)
+    setMessage(r.ok ? (r.note ?? null) : r.message)
   }
 
   const applyToTrainingDays = () => {
@@ -76,7 +77,7 @@ export function RemindersCard() {
       </div>
 
       {message && <p className="error" role="alert">{message}</p>}
-      {enabled && perm !== 'granted' && (
+      {enabled && (perm === 'denied' || perm === 'unsupported') && (
         <p className="error" role="alert">Reminders are on, but this browser is blocking notifications. Allow them in the site settings.</p>
       )}
       <p className="sub" aria-live="polite">
@@ -102,8 +103,10 @@ export function RemindersCard() {
       </div>
 
       <p className="sub">
-        Reminders skip rest days and days you have already finished. On the web they appear while Setly is open in a tab or
-        installed app, and shortly after you reopen it if one was missed. The Android app will remind you even when it is closed.
+        Reminders skip rest days and days you have already finished.{' '}
+        {isNative
+          ? 'They are scheduled on your phone for the next two weeks, so they arrive even when Setly is closed. Open the app now and then to keep them topped up.'
+          : 'On the web they appear while Setly is open in a tab or installed app, and shortly after you reopen it if one was missed. The Android app reminds you even when it is closed.'}{' '}
         Turning reminders on is per device; the times sync with your account.
       </p>
     </section>
