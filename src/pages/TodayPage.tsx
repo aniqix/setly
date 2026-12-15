@@ -1,0 +1,144 @@
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Check, ChevronLeft, ChevronRight, Flame, Play } from 'lucide-react'
+import { useStore } from '../store'
+import { useToday } from '../hooks'
+import { addDays, describeDay, dowOf, shortDate, EDIT_WINDOW_DAYS } from '../domain/dates'
+import { exerciseById, plannedItems, templateFor } from '../domain/plan'
+import { computeStats, progressOf } from '../domain/scoring'
+import { fmtTarget, fmtWeight } from '../format'
+import { ProgressBar } from '../components/ProgressBar'
+
+export default function TodayPage() {
+  const data = useStore((s) => s.data)
+  const toggleSet = useStore((s) => s.toggleSet)
+  const toggleExercise = useStore((s) => s.toggleExercise)
+  const setOverride = useStore((s) => s.setOverride)
+  const today = useToday()
+  const nav = useNavigate()
+  const [back, setBack] = useState(0)
+  const date = addDays(today, -back)
+
+  const items = plannedItems(data, date)
+  const log = data.logs[date]
+  const progress = progressOf(items, log)
+  const stats = useMemo(() => computeStats(data, today), [data, today])
+  const result = stats.days.find((d) => d.date === date)
+  const tpl = templateFor(data, date)
+  const plannedId = data.weekly[dowOf(date)]
+  const overridden = date in data.overrides
+  const pct = Math.round(progress.ratio * 100)
+  const isRest = items.length === 0
+  const defaultName = data.templates.find((t) => t.id === plannedId)?.name ?? 'Rest day'
+
+  const selectValue = overridden ? (data.overrides[date] ?? '__rest') : '__default'
+  const onSelect = (v: string) => setOverride(date, v === '__default' ? undefined : v === '__rest' ? null : v)
+
+  return (
+    <div className="page">
+      <div className="datenav">
+        <button className="iconbtn" aria-label="Previous day" disabled={back >= EDIT_WINDOW_DAYS} onClick={() => setBack(back + 1)}>
+          <ChevronLeft size={20} />
+        </button>
+        <div className="label">
+          <b>{describeDay(date, today)}</b>
+          <span className="sub">{shortDate(date)}</span>
+        </div>
+        <button className="iconbtn" aria-label="Next day" disabled={back === 0} onClick={() => setBack(back - 1)}>
+          <ChevronRight size={20} />
+        </button>
+      </div>
+
+      <div className="today-grid">
+        <div className="today-summary stack">
+          <section className="card" aria-label="Day progress">
+            <div className="row between">
+              <h1 className="sub" style={{ fontWeight: 600 }}>{tpl ? `${tpl.name} day` : 'Rest day'}</h1>
+              <span className="sub num">{progress.done}/{progress.total} sets</span>
+            </div>
+            <div className="pct num" style={{ marginTop: 10 }}>{pct}<small>%</small></div>
+            <ProgressBar ratio={progress.ratio} label="Workout progress" />
+            <div className="stats3">
+              <div className="stat"><b className="num">+{result?.earned ?? 0}</b><span>points</span></div>
+              <div className={`stat ${stats.streak > 0 ? 'streak-on' : ''}`}>
+                <b className="num"><Flame size={16} style={{ verticalAlign: -2 }} /> {stats.streak}</b><span>day streak</span>
+              </div>
+              <div className="stat"><b className="num">{stats.total}</b><span>total</span></div>
+            </div>
+            {back === 0 && !isRest && progress.done < progress.total && (
+              <button className="btn primary big" style={{ width: '100%', marginTop: 14 }} onClick={() => nav('/session')}>
+                <Play size={20} /> {progress.done > 0 ? 'Resume workout' : 'Start workout'}
+              </button>
+            )}
+          </section>
+
+          <label className="field card">
+            Workout for this day
+            <select value={selectValue} onChange={(e) => onSelect(e.target.value)}>
+              <option value="__default">Planned: {defaultName}</option>
+              <option value="__rest">Rest day</option>
+              {data.templates.map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div>
+          {isRest ? (
+            <div className="card empty">
+              <h2 style={{ color: 'var(--text)', marginBottom: 6 }}>Rest day</h2>
+              <p>Recovery counts too, and it never breaks your streak. Feeling strong? Pick a workout above.</p>
+            </div>
+          ) : (
+            <ul className="exlist">
+              {items.map((item) => {
+                const ex = exerciseById(data, item.exerciseId)
+                const flags = log?.done[item.exerciseId] ?? []
+                const doneCount = item.sets.filter((_, i) => flags[i]).length
+                const complete = doneCount === item.sets.length
+                const type = ex?.type ?? 'reps'
+                return (
+                  <li key={item.exerciseId} className={`ex ${complete ? 'done' : ''}`}>
+                    <button
+                      className="check"
+                      aria-pressed={complete}
+                      aria-label={`${ex?.name ?? 'Exercise'}: mark all sets ${complete ? 'not done' : 'done'}`}
+                      onClick={() => toggleExercise(date, item.exerciseId)}
+                    >
+                      {complete && <Check size={20} strokeWidth={3} />}
+                    </button>
+                    <div className="grow">
+                      <div className="ex-name">
+                        {ex?.name ?? 'Removed exercise'}
+                        {ex?.perSide && <span className="tag">each side</span>}
+                      </div>
+                      <div className="ex-meta">
+                        {item.sets.length} {item.sets.length === 1 ? 'set' : 'sets'}
+                        {ex?.weightKg ? ` · ${fmtWeight(ex.weightKg, data.settings.unit)}` : ''}
+                        {' · '}{doneCount}/{item.sets.length} done
+                      </div>
+                      <div className="chips">
+                        {item.sets.map((t, i) => (
+                          <button
+                            key={i}
+                            className="chip num"
+                            aria-pressed={!!flags[i]}
+                            aria-label={`Set ${i + 1}, ${fmtTarget(type, t)}${type === 'timed' ? '' : ' reps'}`}
+                            onClick={() => toggleSet(date, item.exerciseId, i)}
+                          >
+                            {fmtTarget(type, t)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

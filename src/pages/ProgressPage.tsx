@@ -1,0 +1,58 @@
+import { useMemo } from 'react'
+import { useStore } from '../store'
+import { useToday } from '../hooks'
+import { computeStats } from '../domain/scoring'
+import { dowOf, shortDate } from '../domain/dates'
+
+const INITIAL = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+
+export default function ProgressPage() {
+  const data = useStore((s) => s.data)
+  const today = useToday()
+  const stats = useMemo(() => computeStats(data, today), [data, today])
+  const last = stats.days.slice(-14)
+  const week = stats.days.slice(-7).filter((d) => d.hasPlan)
+  const weekDone = week.length ? Math.round((week.reduce((n, d) => n + d.progress.ratio, 0) / week.length) * 100) : 0
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <h1>Progress</h1>
+          <p className="sub">Points go up when you train and down when you skip a planned day.</p>
+        </div>
+      </div>
+
+      <div className="tiles">
+        <div className="card tile"><b className="num">{stats.total}</b><span>total points</span></div>
+        <div className="card tile"><b className="num">{stats.streak}</b><span>current streak</span></div>
+        <div className="card tile"><b className="num">{stats.best}</b><span>best streak</span></div>
+        <div className="card tile"><b className="num">{weekDone}%</b><span>last 7 days, avg</span></div>
+      </div>
+
+      <h2 className="section-title">Last 14 days</h2>
+      <section className="card">
+        <div className="history" role="img" aria-label="Daily completion for the last 14 days">
+          {last.map((d) => (
+            <div className="hcol" key={d.date} title={`${shortDate(d.date)}: ${d.hasPlan ? Math.round(d.progress.ratio * 100) + '%' : 'rest'}`}>
+              <div
+                className={`hbar ${d.counted ? 'counted' : d.hasPlan && d.date !== today ? 'partial' : ''}`}
+                style={{ height: d.hasPlan ? `${Math.max(4, d.progress.ratio * 100)}%` : '4px', opacity: d.hasPlan ? 1 : 0.5 }}
+              />
+              <small>{INITIAL[dowOf(d.date)]}</small>
+            </div>
+          ))}
+        </div>
+        <p className="sub" style={{ marginTop: 12 }}>
+          Green: 50% or more of sets, so your streak lives. Red: below 50% on a past day. Grey: rest or today so far.
+        </p>
+      </section>
+
+      <h2 className="section-title">How scoring works</h2>
+      <section className="card sub">
+        10 points per set, +50 for finishing the whole day. Your streak adds up to +100% on top. A planned day under 50%
+        resets the streak and costs 20 points, and your total never drops below zero. Rest days never break a streak.
+      </section>
+    </div>
+  )
+}
