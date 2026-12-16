@@ -51,6 +51,7 @@ export interface Profile {
 export interface Settings {
   unit: 'kg' | 'lb'
   theme: 'dark' | 'light'
+  lang?: 'en' | 'bn'
   /** Bell and countdown beeps in guided sessions. Undefined means on. */
   sound?: boolean
   /** Reminder times as "HH:MM" per calendar weekday, index 0 = Sunday. Shared across devices. */

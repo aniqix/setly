@@ -1,6 +1,8 @@
 import { useEffect, type ReactNode } from 'react'
+import { useT } from '../hooks'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const t = useT()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
@@ -11,7 +13,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="row between" style={{ marginBottom: 14 }}>
           <h2>{title}</h2>
-          <button className="btn small ghost" onClick={onClose}>Close</button>
+          <button className="btn small ghost" onClick={onClose}>{t('Close')}</button>
         </div>
         {children}
       </div>

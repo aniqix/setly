@@ -7,6 +7,7 @@ import { profileLines } from '../domain/profile'
 import { mergePlan, parseImport, type ImportSummary, type ParsedPlan } from '../domain/importPlan'
 import { weekdayName } from '../domain/dates'
 import { GROUP_LABEL, TYPE_LABEL, fmtTarget } from '../format'
+import { useT } from '../hooks'
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0]
 
@@ -18,6 +19,7 @@ export default function ImportPage() {
   const [replaceWeek, setReplaceWeek] = useState(false)
   const [done, setDone] = useState<ImportSummary | null>(null)
   const promptRef = useRef<HTMLTextAreaElement>(null)
+  const t = useT()
   const profile = data.settings.profile
   const aboutLines = useMemo(() => profileLines(profile), [profile])
   const [includeProfile, setIncludeProfile] = useState(true)
@@ -45,16 +47,19 @@ export default function ImportPage() {
     return (
       <div className="page">
         <div className="card stack" role="status">
-          <h1>Plan imported</h1>
+          <h1>{t('Plan imported')}</h1>
           <p>
-            Added {done.addedExercises} new {done.addedExercises === 1 ? 'exercise' : 'exercises'} and {done.addedWorkouts}{' '}
-            {done.addedWorkouts === 1 ? 'workout' : 'workouts'}
-            {done.reusedExercises > 0 && `, reused ${done.reusedExercises} you already had`}.{' '}
-            {done.weekReplaced ? 'Your weekly schedule was replaced.' : 'Your weekly schedule is unchanged.'}
+            {t(done.reusedExercises > 0
+              ? 'Added {ex} new {exWord} and {wo} {woWord}, reused {r} you already had.'
+              : 'Added {ex} new {exWord} and {wo} {woWord}.', {
+              ex: done.addedExercises, exWord: t(done.addedExercises === 1 ? 'exercise' : 'exercises'),
+              wo: done.addedWorkouts, woWord: t(done.addedWorkouts === 1 ? 'workout' : 'workouts'), r: done.reusedExercises,
+            })}{' '}
+            {t(done.weekReplaced ? 'Your weekly schedule was replaced.' : 'Your weekly schedule is unchanged.')}
           </p>
           <div className="row" style={{ flexWrap: 'wrap' }}>
-            <Link className="btn primary" to="/plan">Open plan</Link>
-            <button className="btn" onClick={() => { setDone(null); setText(''); setReplaceWeek(false) }}>Import another</button>
+            <Link className="btn primary" to="/plan">{t('Open plan')}</Link>
+            <button className="btn" onClick={() => { setDone(null); setText(''); setReplaceWeek(false) }}>{t('Import another')}</button>
           </div>
         </div>
       </div>
@@ -64,60 +69,60 @@ export default function ImportPage() {
   return (
     <div className="page">
       <Link to="/exercises" className="sub" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginBottom: 8 }}>
-        <ChevronLeft size={16} /> Exercises
+        <ChevronLeft size={16} /> {t('Exercises')}
       </Link>
       <div className="page-head">
         <div>
-          <h1>Import with AI</h1>
-          <p className="sub">Let a chatbot design your plan, then paste the result here.</p>
+          <h1>{t('Import with AI')}</h1>
+          <p className="sub">{t('Let a chatbot design your plan, then paste the result here.')}</p>
         </div>
       </div>
 
       <div className="stack">
         <section className="card stack">
-          <h2>1. Copy the prompt</h2>
+          <h2>{t('1. Copy the prompt')}</h2>
           <p className="sub">
-            Paste it into ChatGPT, Claude, Gemini or any chatbot. It will ask you a few questions, then reply with a block of JSON.
+            {t('Paste it into ChatGPT, Claude, Gemini or any chatbot. It will ask you a few questions, then reply with a block of JSON.')}
           </p>
           {aboutLines.length > 0 ? (
             <label className="notice" style={{ display: 'grid', gap: 6, cursor: 'pointer' }}>
               <span className="row" style={{ gap: 10 }}>
                 <input type="checkbox" style={{ width: 20, height: 20, accentColor: 'var(--accent)' }} checked={includeProfile} onChange={(e) => setIncludeProfile(e.target.checked)} />
-                <b>Include my details in the prompt</b>
+                <b>{t('Include my details in the prompt')}</b>
               </span>
               <span className="sub">
-                {includeProfile ? 'This will be sent to the chatbot you paste into: ' : 'Not included. Your details: '}
-                {aboutLines.join(' · ')} <Link to="/settings">Edit</Link>
+                {t(includeProfile ? 'This will be sent to the chatbot you paste into: ' : 'Not included. Your details: ')}
+                {aboutLines.join(' · ')} <Link to="/settings">{t('Edit')}</Link>
               </span>
             </label>
           ) : (
-            <p className="sub">Tip: add your age, weight and injuries in <Link to="/settings">Settings</Link> and they can be included here, so the plan fits you.</p>
+            <p className="sub">{t('Tip: add your age, weight and injuries in Settings and they can be included here, so the plan fits you.')} <Link to="/settings">{t('Open Settings')}</Link></p>
           )}
           <div>
             <button className="btn primary" onClick={() => void copyPrompt()}>
-              {copied ? <><Check size={18} /> Copied</> : <><Copy size={18} /> Copy prompt</>}
+              {copied ? <><Check size={18} /> {t('Copied')}</> : <><Copy size={18} /> {t('Copy prompt')}</>}
             </button>
           </div>
           <details>
-            <summary className="sub" style={{ cursor: 'pointer' }}>Show the prompt</summary>
-            <textarea ref={promptRef} className="code" readOnly value={prompt} rows={12} aria-label="Prompt text" />
+            <summary className="sub" style={{ cursor: 'pointer' }}>{t('Show the prompt')}</summary>
+            <textarea ref={promptRef} className="code" readOnly value={prompt} rows={12} aria-label={t('Prompt text')} />
           </details>
         </section>
 
         <section className="card stack">
-          <h2>2. Paste the reply</h2>
+          <h2>{t('2. Paste the reply')}</h2>
           <textarea
             className="code"
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={9}
-            placeholder="Paste the chatbot's whole reply here. Extra text around the JSON is fine."
-            aria-label="Chatbot reply"
+            placeholder={t("Paste the chatbot's whole reply here. Extra text around the JSON is fine.")}
+            aria-label={t('Chatbot reply')}
             spellCheck={false}
           />
           {result && !result.ok && (
             <div className="notice bad" role="alert">
-              <b>Can't import this yet</b>
+              <b>{t("Can't import this yet")}</b>
               <ul>{result.errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
             </div>
           )}
@@ -148,42 +153,46 @@ function Preview({ plan, warnings, summary, replaceWeek, setReplaceWeek, onConfi
 }) {
   const data = useStore((s) => s.data)
   const existing = new Set(data.exercises.map((e) => e.name.toLowerCase()))
-  const currentName = (id: string | null) => data.templates.find((t) => t.id === id)?.name ?? 'Rest'
+  const t = useT()
+  const currentName = (id: string | null) => data.templates.find((tpl) => tpl.id === id)?.name ?? t('Rest')
 
   return (
     <section className="card stack">
-      <h2>3. Check and add</h2>
+      <h2>{t('3. Check and add')}</h2>
       <p>
-        <b>{summary.addedExercises}</b> new {summary.addedExercises === 1 ? 'exercise' : 'exercises'}
-        {summary.reusedExercises > 0 && <>, {summary.reusedExercises} already in your library (kept as they are)</>},{' '}
-        <b>{summary.addedWorkouts}</b> {summary.addedWorkouts === 1 ? 'workout' : 'workouts'}.
+        {t(summary.reusedExercises > 0
+          ? '{ex} new {exWord}, {r} already in your library (kept as they are), {wo} {woWord}.'
+          : '{ex} new {exWord}, {wo} {woWord}.', {
+          ex: summary.addedExercises, exWord: t(summary.addedExercises === 1 ? 'exercise' : 'exercises'),
+          wo: summary.addedWorkouts, woWord: t(summary.addedWorkouts === 1 ? 'workout' : 'workouts'), r: summary.reusedExercises,
+        })}
       </p>
 
       {warnings.length > 0 && (
         <div className="notice warn" role="status">
-          <b>Heads up</b>
+          <b>{t('Heads up')}</b>
           <ul>{warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
         </div>
       )}
 
       <div>
-        <h3 className="section-title" style={{ marginTop: 0 }}>Exercises</h3>
+        <h3 className="section-title" style={{ marginTop: 0 }}>{t('Exercises')}</h3>
         {plan.exercises.map((e) => (
           <div key={e.name} className="libitem">
             <div className="grow">
-              <b>{e.name}</b> {e.perSide && <span className="tag">each side</span>}
+              <b>{e.name}</b> {e.perSide && <span className="tag">{t('each side')}</span>}
               <p className="sub num">
-                {TYPE_LABEL[e.type]} · {GROUP_LABEL[e.group]} · {e.sets.map((n) => fmtTarget(e.type, n)).join(' / ')} · rest {e.restSec}s
+                {t(TYPE_LABEL[e.type])} · {t(GROUP_LABEL[e.group])} · {e.sets.map((n) => fmtTarget(e.type, n)).join(' / ')} · {t('rest {n}s', { n: e.restSec })}
               </p>
             </div>
-            <span className="tag">{existing.has(e.name.toLowerCase()) ? 'already have' : 'new'}</span>
+            <span className="tag">{t(existing.has(e.name.toLowerCase()) ? 'already have' : 'new')}</span>
           </div>
         ))}
       </div>
 
       {plan.workouts.length > 0 && (
         <div>
-          <h3 className="section-title" style={{ marginTop: 0 }}>Workouts</h3>
+          <h3 className="section-title" style={{ marginTop: 0 }}>{t('Workouts')}</h3>
           {plan.workouts.map((w) => (
             <div key={w.name} className="libitem">
               <div className="grow">
@@ -197,31 +206,31 @@ function Preview({ plan, warnings, summary, replaceWeek, setReplaceWeek, onConfi
 
       {plan.week && (
         <div>
-          <h3 className="section-title" style={{ marginTop: 0 }}>Weekly schedule</h3>
+          <h3 className="section-title" style={{ marginTop: 0 }}>{t('Weekly schedule')}</h3>
           <table className="weektable">
-            <thead><tr><th>Day</th><th>Now</th><th>Imported</th></tr></thead>
+            <thead><tr><th>{t('Day')}</th><th>{t('Now')}</th><th>{t('Imported')}</th></tr></thead>
             <tbody>
               {ORDER.map((dow) => (
                 <tr key={dow}>
-                  <td>{weekdayName(dow)}</td>
+                  <td>{t(weekdayName(dow))}</td>
                   <td>{currentName(data.weekly[dow])}</td>
-                  <td><b>{plan.week?.[dow] ?? 'Rest'}</b></td>
+                  <td><b>{plan.week?.[dow] ?? t('Rest')}</b></td>
                 </tr>
               ))}
             </tbody>
           </table>
           <label className="row" style={{ gap: 10, marginTop: 12 }}>
             <input type="checkbox" style={{ width: 20, height: 20, accentColor: 'var(--accent)' }} checked={replaceWeek} onChange={(e) => setReplaceWeek(e.target.checked)} />
-            Also replace my weekly schedule with the imported one
+            {t('Also replace my weekly schedule with the imported one')}
           </label>
         </div>
       )}
 
       <div>
         <button className="btn primary big" onClick={onConfirm} disabled={summary.addedExercises + summary.addedWorkouts === 0 && !summary.weekReplaced}>
-          Add to my library
+          {t('Add to my library')}
         </button>
-        <p className="sub" style={{ marginTop: 8 }}>Nothing you already have is changed or deleted.</p>
+        <p className="sub" style={{ marginTop: 8 }}>{t('Nothing you already have is changed or deleted.')}</p>
       </div>
     </section>
   )

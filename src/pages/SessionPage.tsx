@@ -10,6 +10,11 @@ import { fmtTarget, fmtWeight } from '../format'
 import { beep, bell, buzz, unlockAudio } from '../sound'
 import { ProgressBar } from '../components/ProgressBar'
 import { HowToLink } from '../components/HowToLink'
+import { useT } from '../hooks'
+import type { Vars } from '../i18n'
+
+type T = (s: string, vars?: Vars) => string
+const sideLabel = (t: T, side: 'left' | 'right') => t(side === 'left' ? 'left side' : 'right side')
 
 type Phase = 'ready' | 'getready' | 'running' | 'rest' | 'done'
 
@@ -114,10 +119,9 @@ function Ring({ fraction, children }: { fraction: number; children: React.ReactN
 
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 
-function describe(step: SessionStep) {
-  const side = step.side ? ` · ${step.side} side` : ''
-  const amount = step.type === 'timed' ? fmtTarget('timed', step.target) : `${step.target} reps`
-  return `${step.name} · set ${step.setIndex + 1}${side} · ${amount}`
+function describe(step: SessionStep, t: T) {
+  const amount = step.type === 'timed' ? fmtTarget('timed', step.target) : t('{n} reps', { n: step.target })
+  return [step.name, t('set {n}', { n: step.setIndex + 1 }), step.side && sideLabel(t, step.side), amount].filter(Boolean).join(' · ')
 }
 
 export default function SessionPage() {
@@ -126,6 +130,7 @@ export default function SessionPage() {
   const soundOn = useStore((s) => s.data.settings.sound !== false)
   const updateSettings = useStore((s) => s.updateSettings)
   const setSetDone = useStore((s) => s.setSetDone)
+  const t = useT()
 
   const [date] = useState(() => dayKey())
   const [steps] = useState(() => buildSteps(useStore.getState().data, date))
@@ -156,16 +161,16 @@ export default function SessionPage() {
   return (
     <div className="session">
       <header className="session-head">
-        <button className="iconbtn" aria-label="Leave workout" onClick={() => nav('/')}><X size={20} /></button>
+        <button className="iconbtn" aria-label={t('Leave workout')} onClick={() => nav('/')}><X size={20} /></button>
         <div className="grow">
           <div className="sub num">
-            {phase === 'done' ? 'Finished' : `Step ${Math.min(i + 1, steps.length)} of ${steps.length}`}
+            {phase === 'done' ? t('Finished') : t('Step {n} of {total}', { n: Math.min(i + 1, steps.length), total: steps.length })}
           </div>
-          <ProgressBar ratio={steps.length ? (phase === 'done' ? 1 : i / steps.length) : 1} label="Session progress" />
+          <ProgressBar ratio={steps.length ? (phase === 'done' ? 1 : i / steps.length) : 1} label={t('Session progress')} />
         </div>
         <button
           className="iconbtn"
-          aria-label={soundOn ? 'Mute sounds' : 'Unmute sounds'}
+          aria-label={t(soundOn ? 'Mute sounds' : 'Unmute sounds')}
           aria-pressed={!soundOn}
           onClick={() => {
             unlockAudio()
@@ -182,48 +187,48 @@ export default function SessionPage() {
         {phase === 'ready' && step && (
           <>
             <div className="session-kicker">
-              Set {step.setIndex + 1} of {step.setCount}
-              {step.side && <span className="tag side">{step.side} side</span>}
+              {t('Set {n} of {total}', { n: step.setIndex + 1, total: step.setCount })}
+              {step.side && <span className="tag side">{sideLabel(t, step.side)}</span>}
             </div>
             <h1 className="session-name">{step.name}</h1>
             <HowToLink name={step.name} className="big" />
             <div className="session-target num">
               {step.type === 'timed' ? fmtTarget('timed', step.target) : step.target}
-              {step.type !== 'timed' && <small> reps</small>}
+              {step.type !== 'timed' && <small> {t('reps')}</small>}
             </div>
-            {step.weightKg ? <p className="sub">with {fmtWeight(step.weightKg, unit)}</p> : null}
+            {step.weightKg ? <p className="sub">{t('with {weight}', { weight: fmtWeight(step.weightKg, unit) })}</p> : null}
 
             <div className="session-actions">
               {step.type === 'timed' ? (
                 <button className="btn primary big" onClick={() => { unlockAudio(); setPhase('getready') }}>
-                  <Play size={22} /> Start timer
+                  <Play size={22} /> {t('Start timer')}
                 </button>
               ) : (
-                <button className="btn primary big" onClick={() => { unlockAudio(); finishStep() }}>Done</button>
+                <button className="btn primary big" onClick={() => { unlockAudio(); finishStep() }}>{t('Done')}</button>
               )}
-              <button className="btn ghost" onClick={skipStep}>Skip this {step.side ? 'side' : 'set'}</button>
+              <button className="btn ghost" onClick={skipStep}>{t(step.side ? 'Skip this side' : 'Skip this set')}</button>
             </div>
-            {next && <p className="sub session-next">Next: {describe(next)}</p>}
+            {next && <p className="sub session-next">{t('Next: {step}', { step: describe(next, t) })}</p>}
           </>
         )}
 
         {phase === 'getready' && step && (
-          <CountdownPhase key={`g-${i}`} seconds={GET_READY_SEC} onDone={() => setPhase('running')} onTick={() => cue('beep')} label="Get ready">
+          <CountdownPhase key={`g-${i}`} seconds={GET_READY_SEC} onDone={() => setPhase('running')} onTick={() => cue('beep')} label={t('Get ready')}>
             {({ secLeft }) => <div className="ring-num num">{secLeft}</div>}
           </CountdownPhase>
         )}
 
         {phase === 'running' && step && (
           <CountdownPhase
-            key={`r-${i}`} seconds={step.target} label={`${step.name}${step.side ? ` · ${step.side}` : ''}`}
+            key={`r-${i}`} seconds={step.target} label={step.side ? `${step.name} · ${sideLabel(t, step.side)}` : step.name}
             onTick={(s) => s <= 3 && cue('beep')}
             onDone={() => { cue('bell'); buzz([300, 120, 300]); finishStep() }}
             controls={({ paused, pause, resume }) => (
               <div className="session-actions">
                 <button className="btn big" onClick={paused ? resume : pause}>
-                  {paused ? <><Play size={20} /> Resume</> : <><Pause size={20} /> Pause</>}
+                  {paused ? <><Play size={20} /> {t('Resume')}</> : <><Pause size={20} /> {t('Pause')}</>}
                 </button>
-                <button className="btn ghost" onClick={() => finishStep()}>Finish early</button>
+                <button className="btn ghost" onClick={() => finishStep()}>{t('Finish early')}</button>
               </div>
             )}
           >
@@ -234,20 +239,20 @@ export default function SessionPage() {
         {phase === 'rest' && step && next && (
           <CountdownPhase
             key={`rest-${i}`} seconds={step.restAfterSec}
-            label={step.side === 'left' ? 'Switch sides' : 'Rest'}
+            label={t(step.side === 'left' ? 'Switch sides' : 'Rest')}
             onTick={(s) => s <= 3 && cue('beep')}
             onDone={() => { cue('bell'); buzz(200); advance() }}
             controls={({ add }) => (
               <div className="session-actions">
                 <button className="btn big" onClick={() => add(REST_EXTEND_SEC)}>+{REST_EXTEND_SEC}s</button>
-                <button className="btn ghost" onClick={advance}>Skip rest</button>
+                <button className="btn ghost" onClick={advance}>{t('Skip rest')}</button>
               </div>
             )}
           >
             {({ secLeft }) => <div className="ring-num num">{clock(secLeft)}</div>}
           </CountdownPhase>
         )}
-        {phase === 'rest' && step && next && <p className="sub session-next">Up next: {describe(next)}</p>}
+        {phase === 'rest' && step && next && <p className="sub session-next">{t('Up next: {step}', { step: describe(next, t) })}</p>}
       </main>
     </div>
   )
@@ -284,17 +289,18 @@ function Summary({ date, onClose }: { date: string; onClose: () => void }) {
   const progress = progressOf(plannedItems(data, date), data.logs[date])
   const stats = computeStats(data, date)
   const pct = Math.round(progress.ratio * 100)
+  const t = useT()
   return (
     <>
-      <div className="session-kicker">{pct === 100 ? 'Workout complete' : 'Session ended'}</div>
+      <div className="session-kicker">{t(pct === 100 ? 'Workout complete' : 'Session ended')}</div>
       <div className="session-target num">{pct}<small>%</small></div>
-      <p className="sub">{progress.done} of {progress.total} sets done today</p>
+      <p className="sub">{t('{done} of {total} sets done today', { done: progress.done, total: progress.total })}</p>
       <div className="stats3" style={{ width: '100%', maxWidth: 360 }}>
-        <div className="stat"><b className="num">+{stats.today?.earned ?? 0}</b><span>points today</span></div>
-        <div className="stat"><b className="num">{stats.streak}</b><span>day streak</span></div>
-        <div className="stat"><b className="num">{stats.total}</b><span>total</span></div>
+        <div className="stat"><b className="num">+{stats.today?.earned ?? 0}</b><span>{t('points today')}</span></div>
+        <div className="stat"><b className="num">{stats.streak}</b><span>{t('day streak')}</span></div>
+        <div className="stat"><b className="num">{stats.total}</b><span>{t('total')}</span></div>
       </div>
-      <div className="session-actions"><button className="btn primary big" onClick={onClose}>Back to today</button></div>
+      <div className="session-actions"><button className="btn primary big" onClick={onClose}>{t('Back to today')}</button></div>
     </>
   )
 }

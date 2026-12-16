@@ -65,6 +65,14 @@ describe('dueReminders', () => {
     expect(again.fire).toBeNull()
   })
 
+  it('writes the notification in Bangla when the app is set to Bangla', () => {
+    const bn = data()
+    bn.settings.lang = 'bn'
+    const due = dueReminders(bn, d(5, 18, 10), new Set())
+    expect(due.fire?.title).toBe('Upper ওয়ার্কআউটের সময় হয়েছে')
+    expect(due.fire?.body).toBe('5টি ব্যায়াম, আরও 7 সেট বাকি। শুরু করতে ট্যাপ করুন।')
+  })
+
   it('does not fire a stale reminder (app opened hours later)', () => {
     expect(dueReminders(data(), d(5, 21), new Set()).fire).toBeNull()
   })

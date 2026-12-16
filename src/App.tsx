@@ -6,6 +6,8 @@ import { useAuth } from './auth'
 import { cloudEnabled } from './supabase'
 import { getSyncStatus, onSyncStatus } from './sync'
 import { useReminderEngine } from './notify'
+import { useT } from './hooks'
+import { translate } from './i18n'
 import TodayPage from './pages/TodayPage'
 import PlanPage from './pages/PlanPage'
 import ExercisesPage from './pages/ExercisesPage'
@@ -39,6 +41,7 @@ const SYNC_LABEL = { idle: '', syncing: 'Syncing…', synced: 'Synced', offline:
 
 export default function App() {
   const theme = useStore((s) => s.data.settings.theme)
+  const lang = useStore((s) => s.data.settings.lang)
   const { ready, session, guest } = useAuth()
   const status = useSyncExternalStore(onSyncStatus, getSyncStatus)
   useReminderEngine()
@@ -47,8 +50,9 @@ export default function App() {
     document.documentElement.dataset.theme = theme
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0d0e11' : '#f3f4f0')
   }, [theme])
+  useEffect(() => { document.documentElement.lang = lang ?? 'en' }, [lang])
 
-  if (!ready) return <div className="login"><p className="sub">Loading…</p></div>
+  if (!ready) return <div className="login"><p className="sub">{translate(lang, 'Loading…')}</p></div>
   if (cloudEnabled && !session && !guest) return <LoginPage />
 
   return (
@@ -60,6 +64,7 @@ export default function App() {
 
 function Shell({ session, status }: { session: boolean; status: keyof typeof SYNC_LABEL }) {
   const focus = useLocation().pathname === '/session'
+  const t = useT()
   const navRef = useRef<HTMLElement>(null)
   const [navSize, setNavSize] = useState({ w: 360, h: 64 })
   useEffect(() => {
@@ -81,14 +86,14 @@ function Shell({ session, status }: { session: boolean; status: keyof typeof SYN
       <div className="shell">
         <aside className="sidebar">
           <div className="brand"><span className="brand-mark" aria-hidden>S</span> Setly</div>
-          <nav aria-label="Main" style={{ display: 'grid', gap: 4 }}>
+          <nav aria-label={t('Main')} style={{ display: 'grid', gap: 4 }}>
             {NAV.map(({ to, label, icon: Icon }) => (
               <NavLink key={to} to={to} end={to === '/'} className="navlink">
-                <Icon size={20} /> {label}
+                <Icon size={20} /> {t(label)}
               </NavLink>
             ))}
           </nav>
-          <div className="sync-note">{session ? SYNC_LABEL[status] : cloudEnabled ? 'This device only' : ''}</div>
+          <div className="sync-note">{t(session ? SYNC_LABEL[status] : cloudEnabled ? 'This device only' : '')}</div>
         </aside>
 
         <main className="main">
@@ -112,10 +117,10 @@ function Shell({ session, status }: { session: boolean; status: keyof typeof SYN
             </filter>
           </svg>
         )}
-        <nav ref={navRef} className={`bottomnav${REFRACT ? ' refract' : ''}`} aria-label="Main">
+        <nav ref={navRef} className={`bottomnav${REFRACT ? ' refract' : ''}`} aria-label={t('Main')}>
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} end={to === '/'}>
-              <Icon size={22} /> {label}
+              <Icon size={22} /> {t(label)}
             </NavLink>
           ))}
         </nav>

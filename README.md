@@ -118,6 +118,13 @@ read from `.env.local` at build time, so create that file before building if you
   text shown, decides whether it is added to the prompt you copy. Out-of-range values are dropped and notes are flattened
   so they cannot break the prompt layout.
 
+## Language
+
+Settings > Appearance, language and units switches the whole app between English and Bangla, reminders included.
+Translations live in `src/i18n.ts`, keyed by the English text, so a missing entry simply shows English; a test checks
+that every Bangla entry keeps its `{placeholders}`. Exercise and workout names are your own data and are not translated,
+and the AI prompt stays in English so chatbots reply in the format the importer expects.
+
 Accounts and Google sign-in setup: see [docs/ACCOUNTS-SETUP.md](docs/ACCOUNTS-SETUP.md).
 
 ## Known limits

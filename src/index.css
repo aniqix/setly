@@ -15,6 +15,9 @@
   --glass-text: #e6e9ee;
   --glass-border: rgba(255, 255, 255, 0.22);
   --glass-shadow: rgba(0, 0, 0, 0.85);
+  --glass-glow: rgba(255, 255, 255, 0.07);
+  --glass-rim: rgba(255, 255, 255, 0.08);
+  --glass-drop: rgba(0, 0, 0, 0.35);
   --radius: 16px;
   --sidebar: 232px;
   /* status-bar inset: env() in browsers, the Capacitor-provided variable inside the Android app */
@@ -32,12 +35,16 @@
   --accent: #6f9a00;
   --on-accent: #ffffff;
   --danger: #d13b3b;
-  --glass-fill: rgba(255, 255, 255, 0.22);
+  /* on a light page white highlights vanish, so a faint dark outline gives the glass its edge instead */
+  --glass-fill: rgba(255, 255, 255, 0.32);
   --glass-edge: rgba(255, 255, 255, 0.95);
-  --glass-active: rgba(255, 255, 255, 0.55);
+  --glass-active: rgba(255, 255, 255, 0.6);
   --glass-text: #30353d;
   --glass-border: rgba(255, 255, 255, 0.6);
   --glass-shadow: rgba(255, 255, 255, 0.7);
+  --glass-glow: rgba(255, 255, 255, 0.45);
+  --glass-rim: rgba(20, 30, 10, 0.09);
+  --glass-drop: rgba(30, 40, 20, 0.14);
   color-scheme: light;
 }
 
@@ -85,9 +92,10 @@ button { cursor: pointer; }
   box-shadow:
     inset 1.5px 1.5px 1px -0.5px var(--glass-edge),
     inset -1px -1px 1px -0.5px var(--glass-border),
-    inset 0 0 16px rgba(255, 255, 255, 0.07),
-    0 10px 30px rgba(0, 0, 0, 0.35),
-    0 1px 4px rgba(0, 0, 0, 0.2);
+    inset 0 0 16px var(--glass-glow),
+    0 0 0 1px var(--glass-rim),
+    0 10px 30px var(--glass-drop),
+    0 1px 4px var(--glass-drop);
 }
 .bottomnav.refract { backdrop-filter: url(#liquid-glass) blur(3px) saturate(185%) brightness(1.06); }
 .bottomnav a {
@@ -99,7 +107,7 @@ button { cursor: pointer; }
 /* the active tab is a smaller droplet sitting inside the bar */
 .bottomnav a.active {
   color: var(--text); background: var(--glass-active);
-  box-shadow: inset 1px 1px 1px -0.5px var(--glass-edge), inset -1px -1px 1px -0.5px var(--glass-border), 0 2px 8px rgba(0, 0, 0, 0.18);
+  box-shadow: inset 1px 1px 1px -0.5px var(--glass-edge), inset -1px -1px 1px -0.5px var(--glass-border), 0 0 0 1px var(--glass-rim), 0 2px 8px var(--glass-drop);
 }
 .bottomnav a.active svg { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .bottomnav a { transition: none; } }

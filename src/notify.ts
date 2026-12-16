@@ -4,6 +4,7 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import { useStore } from './store'
 import { describeReminder, dueReminders, upcomingReminders } from './domain/reminders'
 import { isNative } from './platform'
+import { translate } from './i18n'
 
 const ENABLED_KEY = 'setly:reminders-on'
 const FIRED_KEY = 'setly:reminders-fired'
@@ -165,8 +166,8 @@ export async function syncNativeReminders(enabled: boolean) {
       const text = describeReminder(data, r.appDay)
       return {
         id: idFor(r.key),
-        title: text?.title ?? `Time for your ${r.workout} workout`,
-        body: text?.body ?? 'Tap to start.',
+        title: text?.title ?? translate(data.settings.lang, 'Time for your {workout} workout', { workout: r.workout }),
+        body: text?.body ?? translate(data.settings.lang, 'Tap to start.'),
         channelId: CHANNEL,
         smallIcon: 'ic_stat_setly',
         schedule: { at: r.at, allowWhileIdle: true },

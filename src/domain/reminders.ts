@@ -2,6 +2,7 @@ import type { AppData, Settings } from './types'
 import { dayKey, localKey } from './dates'
 import { plannedItems, templateFor } from './plan'
 import { progressOf } from './scoring'
+import { translate, type Vars } from '../i18n'
 
 export const DEFAULT_REMINDER_TIME = '18:00'
 /** How long after the set time a missed reminder may still fire (app was closed or asleep). */
@@ -39,13 +40,16 @@ function pending(data: AppData, appDay: string) {
 export function describeReminder(data: AppData, appDay: string): { title: string; body: string; workout: string } | null {
   const p = pending(data, appDay)
   if (!p) return null
-  const workout = templateFor(data, appDay)?.name ?? 'Workout'
+  const t = (k: string, v?: Vars) => translate(data.settings.lang, k, v)
+  const workout = templateFor(data, appDay)?.name ?? t('Workout')
   const left = p.total - p.done
-  const exercises = plannedItems(data, appDay).length
+  const ex = plannedItems(data, appDay).length
   return {
     workout,
-    title: `Time for your ${workout} workout`,
-    body: `${exercises} ${exercises === 1 ? 'exercise' : 'exercises'}, ${left} ${left === 1 ? 'set' : 'sets'} to go. Tap to start.`,
+    title: t('Time for your {workout} workout', { workout }),
+    body: t('{ex} {exWord}, {left} {setWord} to go. Tap to start.', {
+      ex, exWord: t(ex === 1 ? 'exercise' : 'exercises'), left, setWord: t(left === 1 ? 'set' : 'sets'),
+    }),
   }
 }
 

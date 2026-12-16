@@ -50,6 +50,6 @@ export function describeDay(date: string, today: string): string {
   return WEEKDAYS[dowOf(date)]
 }
 
-export function shortDate(date: string): string {
-  return parse(date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+export function shortDate(date: string, locale?: string): string {
+  return parse(date).toLocaleDateString(locale, { month: 'short', day: 'numeric' })
 }
