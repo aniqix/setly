@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { CalendarCheck, CalendarDays, Dumbbell, Settings, TrendingUp } from 'lucide-react'
 import { useStore } from './store'
@@ -14,6 +14,18 @@ import SettingsPage from './pages/SettingsPage'
 import SessionPage from './pages/SessionPage'
 import ImportPage from './pages/ImportPage'
 import LoginPage from './pages/LoginPage'
+
+// Displacement map: neutral grey in the middle, red/blue ramps at the edges, so only the rim bends what's behind it.
+const LENS_MAP = 'data:image/svg+xml,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="64"><defs>` +
+  `<linearGradient id="r"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#f00"/></linearGradient>` +
+  `<linearGradient id="b" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#00f"/></linearGradient>` +
+  `<filter id="s"><feGaussianBlur stdDeviation="7"/></filter></defs>` +
+  `<rect width="360" height="64" fill="url(#r)"/><rect width="360" height="64" fill="url(#b)" style="mix-blend-mode:screen"/>` +
+  `<rect x="18" y="12" width="324" height="40" rx="20" fill="#808080" filter="url(#s)"/></svg>`,
+)
+// Only Chromium (Chrome, Edge, the Android app's WebView) applies SVG filters in backdrop-filter; others would show nothing.
+const REFRACT = /Chrome\//.test(navigator.userAgent)
 
 const NAV = [
   { to: '/', label: 'Today', icon: CalendarCheck },
@@ -48,6 +60,15 @@ export default function App() {
 
 function Shell({ session, status }: { session: boolean; status: keyof typeof SYNC_LABEL }) {
   const focus = useLocation().pathname === '/session'
+  const navRef = useRef<HTMLElement>(null)
+  const [navSize, setNavSize] = useState({ w: 360, h: 64 })
+  useEffect(() => {
+    const el = navRef.current
+    if (!REFRACT || !el) return
+    const ro = new ResizeObserver(([e]) => setNavSize({ w: Math.round(e.borderBoxSize[0].inlineSize), h: Math.round(e.borderBoxSize[0].blockSize) }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [focus])
   if (focus) {
     return (
       <Routes>
@@ -82,7 +103,16 @@ function Shell({ session, status }: { session: boolean; status: keyof typeof SYN
           </Routes>
         </main>
 
-        <nav className="bottomnav" aria-label="Main">
+        {REFRACT && (
+          <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
+            {/* backdrop-filter ignores % sizes here, so the map is sized to the bar in pixels */}
+            <filter id="liquid-glass" filterUnits="userSpaceOnUse" x="0" y="0" width={navSize.w} height={navSize.h} colorInterpolationFilters="sRGB">
+              <feImage href={LENS_MAP} x="0" y="0" width={navSize.w} height={navSize.h} preserveAspectRatio="none" result="map" />
+              <feDisplacementMap in="SourceGraphic" in2="map" scale="-60" xChannelSelector="R" yChannelSelector="B" />
+            </filter>
+          </svg>
+        )}
+        <nav ref={navRef} className={`bottomnav${REFRACT ? ' refract' : ''}`} aria-label="Main">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} end={to === '/'}>
               <Icon size={22} /> {label}
