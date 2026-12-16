@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { hasProfileData } from '../domain/profile'
 import { Check, ChevronLeft, ChevronRight, Flame, Play } from 'lucide-react'
 import { useStore } from '../store'
 import { useToday } from '../hooks'
@@ -8,12 +9,14 @@ import { exerciseById, plannedItems, templateFor } from '../domain/plan'
 import { computeStats, progressOf } from '../domain/scoring'
 import { fmtTarget, fmtWeight } from '../format'
 import { ProgressBar } from '../components/ProgressBar'
+import { HowToLink } from '../components/HowToLink'
 
 export default function TodayPage() {
   const data = useStore((s) => s.data)
   const toggleSet = useStore((s) => s.toggleSet)
   const toggleExercise = useStore((s) => s.toggleExercise)
   const setOverride = useStore((s) => s.setOverride)
+  const updateSettings = useStore((s) => s.updateSettings)
   const today = useToday()
   const nav = useNavigate()
   const [back, setBack] = useState(0)
@@ -48,6 +51,16 @@ export default function TodayPage() {
           <ChevronRight size={20} />
         </button>
       </div>
+
+      {back === 0 && !hasProfileData(data.settings.profile) && !data.settings.profile?.bannerDismissed && (
+        <div className="card nudge row">
+          <p className="grow">
+            <b>Get plans that fit you.</b> Add your age, weight or any injuries so an AI can suggest the right exercises. All optional.
+          </p>
+          <Link className="btn small primary" to="/settings">Add details</Link>
+          <button className="btn small ghost" onClick={() => updateSettings({ profile: { ...data.settings.profile, bannerDismissed: true } })}>Not now</button>
+        </div>
+      )}
 
       <div className="today-grid">
         <div className="today-summary stack">
@@ -112,6 +125,7 @@ export default function TodayPage() {
                       <div className="ex-name">
                         {ex?.name ?? 'Removed exercise'}
                         {ex?.perSide && <span className="tag">each side</span>}
+                        {ex && <HowToLink name={ex.name} />}
                       </div>
                       <div className="ex-meta">
                         {item.sets.length} {item.sets.length === 1 ? 'set' : 'sets'}

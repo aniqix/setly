@@ -34,6 +34,20 @@ export interface DayLog {
   done: Record<string, boolean[]>
 }
 
+export type Gender = 'female' | 'male' | 'non-binary' | 'other'
+
+/** All optional. Used only to personalise the AI prompt, and only when the user chooses to include it. */
+export interface Profile {
+  age?: number
+  gender?: Gender
+  heightCm?: number
+  weightKg?: number
+  /** Injuries, limits, equipment, anything the AI should know. */
+  notes?: string
+  /** User dismissed the "add your details" card on Today. */
+  bannerDismissed?: boolean
+}
+
 export interface Settings {
   unit: 'kg' | 'lb'
   theme: 'dark' | 'light'
@@ -41,6 +55,7 @@ export interface Settings {
   sound?: boolean
   /** Reminder times as "HH:MM" per calendar weekday, index 0 = Sunday. Shared across devices. */
   reminders?: { times: string[][] }
+  profile?: Profile
 }
 
 export interface AppData {

@@ -109,6 +109,17 @@ Copy the APK to your phone and open it (allow "install unknown apps" for your fi
 read from `.env.local` at build time, so create that file before building if you want accounts in the app.
 `npm run icons` regenerates the launcher icon, splash screen and PWA icons from `scripts/make-icons.mjs`.
 
+## How-to links and your profile
+
+- Every exercise has a small **How to** pill (Today, guided session, Exercises). It opens a YouTube search for
+  "<name> exercise proper form", so there is nothing to host or keep current. In the Android app it opens in a browser sheet.
+- **Settings > About you** (all optional): age, gender, height, weight, and notes such as injuries or equipment. It is
+  stored in your own account row and never leaves the app on its own. On the AI import screen a checkbox, with the exact
+  text shown, decides whether it is added to the prompt you copy. Out-of-range values are dropped and notes are flattened
+  so they cannot break the prompt layout.
+
+Accounts and Google sign-in setup: see [docs/ACCOUNTS-SETUP.md](docs/ACCOUNTS-SETUP.md).
+
 ## Known limits
 
 - Sync is last-write-wins per account. Editing on two devices while one is offline keeps only the newer copy.

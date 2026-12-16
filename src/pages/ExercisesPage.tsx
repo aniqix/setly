@@ -4,6 +4,7 @@ import { Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useStore } from '../store'
 import type { Exercise, ExerciseType, MuscleGroup } from '../domain/types'
 import { Modal } from '../components/Modal'
+import { HowToLink } from '../components/HowToLink'
 import { GROUP_LABEL, TYPE_LABEL, fmtTarget, fmtWeight } from '../format'
 
 const GROUPS: MuscleGroup[] = ['upper', 'lower', 'core', 'other']
@@ -42,7 +43,7 @@ export default function ExercisesPage() {
               <div key={e.id} className="libitem">
                 <div className="grow">
                   <b>{e.name}</b>{' '}
-                  {e.perSide && <span className="tag">each side</span>}
+                  {e.perSide && <span className="tag">each side</span>} <HowToLink name={e.name} />
                   <p className="sub num">
                     {TYPE_LABEL[e.type]} · {e.sets.map((n) => fmtTarget(e.type, n)).join(' / ')} · rest {e.restSec}s
                     {e.weightKg ? ` · ${fmtWeight(e.weightKg, unit)}` : ''}

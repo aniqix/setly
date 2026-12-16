@@ -1,7 +1,18 @@
-/** The text users paste into ChatGPT, Claude, Gemini, etc. The format matches parseImport(). */
-export const AI_PROMPT = `I want you to design a home-workout plan for me, in a strict format that the app "Setly" can import.
+import type { Profile } from './types'
+import { profileLines } from './profile'
 
-STEP 1: Interview me first. Ask these questions ONE AT A TIME and wait for my answer before the next one:
+/**
+ * The text users paste into ChatGPT, Claude, Gemini, etc. The format matches parseImport().
+ * Pass a profile to include the user's own details; nothing is added unless they have some.
+ */
+export function buildPrompt(profile?: Profile): string {
+  const about = profileLines(profile)
+  const aboutBlock = about.length
+    ? `ABOUT ME (already answered, so do not ask me about these again):\n${about.map((l) => `- ${l}`).join('\n')}\n\n`
+    : ''
+  return `I want you to design a home-workout plan for me, in a strict format that the app "Setly" can import.
+
+${aboutBlock}STEP 1: Interview me first. ${about.length ? 'Skip any question that my details above already answer. ' : ''}Ask these questions ONE AT A TIME and wait for my answer before the next one:
 1. What is my main goal (strength, muscle, fat loss, general fitness, endurance)?
 2. What is my experience level?
 3. What equipment do I have (none, dumbbells, barbell, pull-up bar, resistance bands, ...)?
@@ -43,3 +54,7 @@ RULES:
 - In "week", each day is a workout name, or null for a rest day.
 - Beginners get 4 to 7 exercises per workout. Respect my equipment, schedule and injuries.
 - Use plain double quotes, no comments, no trailing commas.`
+}
+
+/** The prompt without any personal details. */
+export const AI_PROMPT = buildPrompt()

@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import { useAuth } from '../auth'
 import { cloudEnabled } from '../supabase'
 import { RemindersCard } from '../components/RemindersCard'
+import { ProfileCard } from '../components/ProfileCard'
 import { getSyncStatus, onSyncStatus, syncNow } from '../sync'
 
 const STATUS_TEXT = {
@@ -50,6 +51,8 @@ export default function SettingsPage() {
             <p className="sub">Cloud sync is not set up, so your data is stored on this device only. See the README to connect Supabase.</p>
           )}
         </section>
+
+        <ProfileCard />
 
         <RemindersCard />
 

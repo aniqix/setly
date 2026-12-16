@@ -9,6 +9,7 @@ import { buildSteps, type SessionStep } from '../domain/session'
 import { fmtTarget, fmtWeight } from '../format'
 import { beep, bell, buzz, unlockAudio } from '../sound'
 import { ProgressBar } from '../components/ProgressBar'
+import { HowToLink } from '../components/HowToLink'
 
 type Phase = 'ready' | 'getready' | 'running' | 'rest' | 'done'
 
@@ -185,6 +186,7 @@ export default function SessionPage() {
               {step.side && <span className="tag side">{step.side} side</span>}
             </div>
             <h1 className="session-name">{step.name}</h1>
+            <HowToLink name={step.name} className="big" />
             <div className="session-target num">
               {step.type === 'timed' ? fmtTarget('timed', step.target) : step.target}
               {step.type !== 'timed' && <small> reps</small>}

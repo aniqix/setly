@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, ChevronLeft, Copy } from 'lucide-react'
 import { useStore } from '../store'
-import { AI_PROMPT } from '../domain/importPrompt'
+import { buildPrompt } from '../domain/importPrompt'
+import { profileLines } from '../domain/profile'
 import { mergePlan, parseImport, type ImportSummary, type ParsedPlan } from '../domain/importPlan'
 import { weekdayName } from '../domain/dates'
 import { GROUP_LABEL, TYPE_LABEL, fmtTarget } from '../format'
@@ -17,6 +18,10 @@ export default function ImportPage() {
   const [replaceWeek, setReplaceWeek] = useState(false)
   const [done, setDone] = useState<ImportSummary | null>(null)
   const promptRef = useRef<HTMLTextAreaElement>(null)
+  const profile = data.settings.profile
+  const aboutLines = useMemo(() => profileLines(profile), [profile])
+  const [includeProfile, setIncludeProfile] = useState(true)
+  const prompt = useMemo(() => buildPrompt(includeProfile ? profile : undefined), [includeProfile, profile])
 
   const result = useMemo(() => (text.trim() ? parseImport(text) : null), [text])
   const preview = useMemo(() => {
@@ -27,7 +32,7 @@ export default function ImportPage() {
 
   const copyPrompt = async () => {
     try {
-      await navigator.clipboard.writeText(AI_PROMPT)
+      await navigator.clipboard.writeText(prompt)
     } catch {
       promptRef.current?.select()
       document.execCommand('copy')
@@ -74,6 +79,20 @@ export default function ImportPage() {
           <p className="sub">
             Paste it into ChatGPT, Claude, Gemini or any chatbot. It will ask you a few questions, then reply with a block of JSON.
           </p>
+          {aboutLines.length > 0 ? (
+            <label className="notice" style={{ display: 'grid', gap: 6, cursor: 'pointer' }}>
+              <span className="row" style={{ gap: 10 }}>
+                <input type="checkbox" style={{ width: 20, height: 20, accentColor: 'var(--accent)' }} checked={includeProfile} onChange={(e) => setIncludeProfile(e.target.checked)} />
+                <b>Include my details in the prompt</b>
+              </span>
+              <span className="sub">
+                {includeProfile ? 'This will be sent to the chatbot you paste into: ' : 'Not included. Your details: '}
+                {aboutLines.join(' · ')} <Link to="/settings">Edit</Link>
+              </span>
+            </label>
+          ) : (
+            <p className="sub">Tip: add your age, weight and injuries in <Link to="/settings">Settings</Link> and they can be included here, so the plan fits you.</p>
+          )}
           <div>
             <button className="btn primary" onClick={() => void copyPrompt()}>
               {copied ? <><Check size={18} /> Copied</> : <><Copy size={18} /> Copy prompt</>}
@@ -81,7 +100,7 @@ export default function ImportPage() {
           </div>
           <details>
             <summary className="sub" style={{ cursor: 'pointer' }}>Show the prompt</summary>
-            <textarea ref={promptRef} className="code" readOnly value={AI_PROMPT} rows={12} aria-label="Prompt text" />
+            <textarea ref={promptRef} className="code" readOnly value={prompt} rows={12} aria-label="Prompt text" />
           </details>
         </section>
 
