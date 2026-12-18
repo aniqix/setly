@@ -18,6 +18,7 @@
   --glass-glow: rgba(255, 255, 255, 0.07);
   --glass-rim: rgba(255, 255, 255, 0.08);
   --glass-drop: rgba(0, 0, 0, 0.35);
+  --glass-sheen: rgba(255, 255, 255, 0.09);
   --radius: 16px;
   --sidebar: 232px;
   /* status-bar inset: env() in browsers, the Capacitor-provided variable inside the Android app */
@@ -45,6 +46,7 @@
   --glass-glow: rgba(255, 255, 255, 0.45);
   --glass-rim: rgba(20, 30, 10, 0.09);
   --glass-drop: rgba(30, 40, 20, 0.14);
+  --glass-sheen: rgba(255, 255, 255, 0.4);
   color-scheme: light;
 }
 
@@ -83,20 +85,12 @@ button { cursor: pointer; }
 
 .main { padding: calc(20px + var(--sat)) 16px calc(112px + var(--sab)); max-width: 1040px; margin: 0 auto; }
 
-/* Liquid glass: nearly clear, light caught on the rim, and (Chromium only) the content behind bent at the edges like a lens. */
+/* The glass material itself is the shared rule at the end of this file. */
 .bottomnav {
   position: fixed; left: 14px; right: 14px; bottom: calc(14px + var(--sab)); z-index: 20;
-  display: flex; justify-content: space-around; padding: 6px;
-  background: var(--glass-fill); border-radius: 32px;
-  backdrop-filter: blur(5px) saturate(185%) brightness(1.06); -webkit-backdrop-filter: blur(5px) saturate(185%) brightness(1.06);
-  box-shadow:
-    inset 1.5px 1.5px 1px -0.5px var(--glass-edge),
-    inset -1px -1px 1px -0.5px var(--glass-border),
-    inset 0 0 16px var(--glass-glow),
-    0 0 0 1px var(--glass-rim),
-    0 10px 30px var(--glass-drop),
-    0 1px 4px var(--glass-drop);
+  display: flex; justify-content: space-around; padding: 6px; border-radius: 32px; --lift: 0 10px 30px;
 }
+/* shortcut: lens refraction only on the nav (its SVG map is sized to this one element); add per-element maps if other glass needs it */
 .bottomnav.refract { backdrop-filter: url(#liquid-glass) blur(3px) saturate(185%) brightness(1.06); }
 .bottomnav a {
   flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -111,10 +105,6 @@ button { cursor: pointer; }
 }
 .bottomnav a.active svg { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .bottomnav a { transition: none; } }
-/* No blur support: fall back to a solid bar so labels stay readable. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .bottomnav { background: var(--surface); }
-}
 
 @media (min-width: 900px) {
   .sidebar { display: flex; }
@@ -290,3 +280,33 @@ details textarea.code { margin-top: 10px; }
 .nudge { margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
 .nudge p { min-width: 220px; font-size: 14px; }
 .btn.ghost.small { min-height: 36px; }
+
+/* ---------- liquid glass: one material for every floating control ----------
+   Nearly clear, light caught on the rim, a soft top sheen (the tint gradient idea from liquid-glass-js).
+   Content cards stay solid so text on them stays readable; ghost buttons stay plain to keep the hierarchy. */
+.bottomnav, .datenav .iconbtn, .session-head .iconbtn, .session-actions .btn:not(.primary):not(.ghost), .howto, .modal {
+  background: linear-gradient(180deg, var(--glass-sheen), transparent 60%), var(--glass-fill);
+  border-color: transparent;
+  backdrop-filter: blur(5px) saturate(185%) brightness(1.06); -webkit-backdrop-filter: blur(5px) saturate(185%) brightness(1.06);
+  box-shadow:
+    inset 1.5px 1.5px 1px -0.5px var(--glass-edge),
+    inset -1px -1px 1px -0.5px var(--glass-border),
+    inset 0 0 16px var(--glass-glow),
+    0 0 0 1px var(--glass-rim),
+    var(--lift, 0 4px 14px) var(--glass-drop);
+}
+.datenav .iconbtn, .session-head .iconbtn { border-radius: 50%; }
+.howto { color: var(--glass-text); }
+/* the sheet holds forms, so it gets a heavier frost and more tint than the controls */
+.modal {
+  background: linear-gradient(180deg, var(--glass-sheen), transparent 40%), color-mix(in srgb, var(--surface) 80%, transparent);
+  backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
+  --lift: 0 -10px 40px;
+}
+.modal-back { background: rgba(0, 0, 0, 0.45); }
+/* rim light on the solid accent buttons, so they read as the same family */
+.btn.primary { box-shadow: inset 1.5px 1.5px 1px -0.5px rgba(255, 255, 255, 0.55), inset -1px -1px 1px -0.5px rgba(0, 0, 0, 0.18), 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  /* no blur support: solid surfaces so labels stay readable */
+  .bottomnav, .datenav .iconbtn, .session-head .iconbtn, .session-actions .btn:not(.primary):not(.ghost), .howto, .modal { background: var(--surface); }
+}
