@@ -41,6 +41,17 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
+      # Android only lets an APK replace an installed app signed with the same key. Gradle signs
+      # debug builds with ~/.android/debug.keystore, so restore one fixed key there (a base64
+      # repository secret; password and alias are the standard "android" / "androiddebugkey")
+      # instead of letting each run make a random one.
+      - name: Use the fixed signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          [ -n "$KEYSTORE" ] || { echo "::error::The ANDROID_DEBUG_KEYSTORE secret is missing, so this APK could not update the installed app."; exit 1; }
+          mkdir -p ~/.android && echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
+
       - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
         working-directory: android
 
