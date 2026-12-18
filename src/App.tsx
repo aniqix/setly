@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { CalendarCheck, CalendarDays, Dumbbell, Settings, TrendingUp } from 'lucide-react'
 import { useStore } from './store'
@@ -32,7 +32,7 @@ const REFRACT = /Chrome\//.test(navigator.userAgent)
 const NAV = [
   { to: '/', label: 'Today', icon: CalendarCheck },
   { to: '/plan', label: 'Plan', icon: CalendarDays },
-  { to: '/exercises', label: 'Exercises', icon: Dumbbell },
+  { to: '/exercises', label: 'Exercises', icon: Dumbbell, also: '/import' },
   { to: '/progress', label: 'Progress', icon: TrendingUp },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
@@ -63,7 +63,12 @@ export default function App() {
 }
 
 function Shell({ session, status }: { session: boolean; status: keyof typeof SYNC_LABEL }) {
-  const focus = useLocation().pathname === '/session'
+  const { pathname } = useLocation()
+  const focus = pathname === '/session'
+  const tab = NAV.findIndex((n) => n.to === pathname || n.also === pathname)
+  // Which way the droplet travels, so its leading edge can stretch ahead (see .bottomnav[data-dir]).
+  const [moved, setMoved] = useState({ tab, dir: '' })
+  if (moved.tab !== tab) setMoved({ tab, dir: tab > moved.tab ? 'right' : 'left' })
   const t = useT()
   const navRef = useRef<HTMLElement>(null)
   const [navSize, setNavSize] = useState({ w: 360, h: 64 })
@@ -87,8 +92,8 @@ function Shell({ session, status }: { session: boolean; status: keyof typeof SYN
         <aside className="sidebar">
           <div className="brand"><span className="brand-mark" aria-hidden>S</span> Setly</div>
           <nav aria-label={t('Main')} style={{ display: 'grid', gap: 4 }}>
-            {NAV.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} end={to === '/'} className="navlink">
+            {NAV.map(({ to, label, icon: Icon }, i) => (
+              <NavLink key={to} to={to} end={to === '/'} className={`navlink${i === tab ? ' on' : ''}`}>
                 <Icon size={20} /> {t(label)}
               </NavLink>
             ))}
@@ -117,9 +122,14 @@ function Shell({ session, status }: { session: boolean; status: keyof typeof SYN
             </filter>
           </svg>
         )}
-        <nav ref={navRef} className={`bottomnav${REFRACT ? ' refract' : ''}`} aria-label={t('Main')}>
-          {NAV.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end={to === '/'}>
+        <nav
+          ref={navRef} className={`bottomnav${REFRACT ? ' refract' : ''}`} aria-label={t('Main')}
+          data-dir={moved.dir || undefined} style={{ '--i': tab, '--n': NAV.length } as CSSProperties}
+        >
+          {/* one droplet for the selected tab, so it can slide from tab to tab */}
+          {tab >= 0 && <span className="pill" aria-hidden />}
+          {NAV.map(({ to, label, icon: Icon }, i) => (
+            <NavLink key={to} to={to} end={to === '/'} className={i === tab ? 'on' : undefined}>
               <Icon size={22} /> {t(label)}
             </NavLink>
           ))}

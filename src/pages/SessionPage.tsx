@@ -4,12 +4,13 @@ import { Pause, Play, Volume2, VolumeX, X } from 'lucide-react'
 import { useStore } from '../store'
 import { dayKey } from '../domain/dates'
 import { plannedItems } from '../domain/plan'
-import { computeStats, progressOf } from '../domain/scoring'
+import { computeStats, percent, progressOf } from '../domain/scoring'
 import { buildSteps, type SessionStep } from '../domain/session'
 import { fmtTarget, fmtWeight } from '../format'
 import { beep, bell, buzz, unlockAudio } from '../sound'
 import { ProgressBar } from '../components/ProgressBar'
 import { HowToLink } from '../components/HowToLink'
+import { Burst } from '../components/Burst'
 import { useT } from '../hooks'
 import type { Vars } from '../i18n'
 
@@ -119,6 +120,12 @@ function Ring({ fraction, children }: { fraction: number; children: React.ReactN
 
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 
+/** The clock; in the last three seconds each number lands with a small pop, in time with the beeps. */
+const FinalSeconds = ({ secLeft }: { secLeft: number }) => {
+  const last = secLeft <= 3
+  return <div key={last ? secLeft : 'clock'} className={`ring-num num${last ? ' tick' : ''}`}>{clock(secLeft)}</div>
+}
+
 function describe(step: SessionStep, t: T) {
   const amount = step.type === 'timed' ? fmtTarget('timed', step.target) : t('{n} reps', { n: step.target })
   return [step.name, t('set {n}', { n: step.setIndex + 1 }), step.side && sideLabel(t, step.side), amount].filter(Boolean).join(' · ')
@@ -166,7 +173,8 @@ export default function SessionPage() {
           <div className="sub num">
             {phase === 'done' ? t('Finished') : t('Step {n} of {total}', { n: Math.min(i + 1, steps.length), total: steps.length })}
           </div>
-          <ProgressBar ratio={steps.length ? (phase === 'done' ? 1 : i / steps.length) : 1} label={t('Session progress')} />
+          {/* steps finished so far: during a rest the step just done already counts */}
+          <ProgressBar ratio={steps.length ? (phase === 'done' ? 1 : (i + (phase === 'rest' ? 1 : 0)) / steps.length) : 1} label={t('Session progress')} />
         </div>
         <button
           className="iconbtn"
@@ -182,77 +190,80 @@ export default function SessionPage() {
       </header>
 
       <main className="session-main" aria-live="polite">
-        {phase === 'done' && <Summary date={date} onClose={() => nav('/')} />}
+        {/* keyed so each new step or phase slides in */}
+        <div className="session-step" key={`${phase}-${i}`}>
+          {phase === 'done' && <Summary date={date} onClose={() => nav('/')} />}
 
-        {phase === 'ready' && step && (
-          <>
-            <div className="session-kicker">
-              {t('Set {n} of {total}', { n: step.setIndex + 1, total: step.setCount })}
-              {step.side && <span className="tag side">{sideLabel(t, step.side)}</span>}
-            </div>
-            <h1 className="session-name">{step.name}</h1>
-            <HowToLink name={step.name} className="big" />
-            <div className="session-target num">
-              {step.type === 'timed' ? fmtTarget('timed', step.target) : step.target}
-              {step.type !== 'timed' && <small> {t('reps')}</small>}
-            </div>
-            {step.weightKg ? <p className="sub">{t('with {weight}', { weight: fmtWeight(step.weightKg, unit) })}</p> : null}
+          {phase === 'ready' && step && (
+            <>
+              <div className="session-kicker">
+                {t('Set {n} of {total}', { n: step.setIndex + 1, total: step.setCount })}
+                {step.side && <span className="tag side">{sideLabel(t, step.side)}</span>}
+              </div>
+              <h1 className="session-name">{step.name}</h1>
+              <HowToLink name={step.name} className="big" />
+              <div className="session-target num">
+                {step.type === 'timed' ? fmtTarget('timed', step.target) : step.target}
+                {step.type !== 'timed' && <small> {t('reps')}</small>}
+              </div>
+              {step.weightKg ? <p className="sub">{t('with {weight}', { weight: fmtWeight(step.weightKg, unit) })}</p> : null}
 
-            <div className="session-actions">
-              {step.type === 'timed' ? (
-                <button className="btn primary big" onClick={() => { unlockAudio(); setPhase('getready') }}>
-                  <Play size={22} /> {t('Start timer')}
-                </button>
-              ) : (
-                <button className="btn primary big" onClick={() => { unlockAudio(); finishStep() }}>{t('Done')}</button>
+              <div className="session-actions">
+                {step.type === 'timed' ? (
+                  <button className="btn primary big" onClick={() => { unlockAudio(); setPhase('getready') }}>
+                    <Play size={22} /> {t('Start timer')}
+                  </button>
+                ) : (
+                  <button className="btn primary big" onClick={() => { unlockAudio(); finishStep() }}>{t('Done')}</button>
+                )}
+                <button className="btn ghost" onClick={skipStep}>{t(step.side ? 'Skip this side' : 'Skip this set')}</button>
+              </div>
+              {next && <p className="sub session-next">{t('Next: {step}', { step: describe(next, t) })}</p>}
+            </>
+          )}
+
+          {phase === 'getready' && step && (
+            <CountdownPhase key={`g-${i}`} seconds={GET_READY_SEC} onDone={() => setPhase('running')} onTick={() => cue('beep')} label={t('Get ready')}>
+              {({ secLeft }) => <div key={secLeft} className="ring-num num tick">{secLeft}</div>}
+            </CountdownPhase>
+          )}
+
+          {phase === 'running' && step && (
+            <CountdownPhase
+              key={`r-${i}`} seconds={step.target} label={step.side ? `${step.name} · ${sideLabel(t, step.side)}` : step.name}
+              onTick={(s) => s <= 3 && cue('beep')}
+              onDone={() => { cue('bell'); buzz([300, 120, 300]); finishStep() }}
+              controls={({ paused, pause, resume }) => (
+                <div className="session-actions">
+                  <button className="btn big" onClick={paused ? resume : pause}>
+                    {paused ? <><Play size={20} /> {t('Resume')}</> : <><Pause size={20} /> {t('Pause')}</>}
+                  </button>
+                  <button className="btn ghost" onClick={() => finishStep()}>{t('Finish early')}</button>
+                </div>
               )}
-              <button className="btn ghost" onClick={skipStep}>{t(step.side ? 'Skip this side' : 'Skip this set')}</button>
-            </div>
-            {next && <p className="sub session-next">{t('Next: {step}', { step: describe(next, t) })}</p>}
-          </>
-        )}
+            >
+              {({ secLeft }) => <FinalSeconds secLeft={secLeft} />}
+            </CountdownPhase>
+          )}
 
-        {phase === 'getready' && step && (
-          <CountdownPhase key={`g-${i}`} seconds={GET_READY_SEC} onDone={() => setPhase('running')} onTick={() => cue('beep')} label={t('Get ready')}>
-            {({ secLeft }) => <div className="ring-num num">{secLeft}</div>}
-          </CountdownPhase>
-        )}
-
-        {phase === 'running' && step && (
-          <CountdownPhase
-            key={`r-${i}`} seconds={step.target} label={step.side ? `${step.name} · ${sideLabel(t, step.side)}` : step.name}
-            onTick={(s) => s <= 3 && cue('beep')}
-            onDone={() => { cue('bell'); buzz([300, 120, 300]); finishStep() }}
-            controls={({ paused, pause, resume }) => (
-              <div className="session-actions">
-                <button className="btn big" onClick={paused ? resume : pause}>
-                  {paused ? <><Play size={20} /> {t('Resume')}</> : <><Pause size={20} /> {t('Pause')}</>}
-                </button>
-                <button className="btn ghost" onClick={() => finishStep()}>{t('Finish early')}</button>
-              </div>
-            )}
-          >
-            {({ secLeft }) => <div className="ring-num num">{clock(secLeft)}</div>}
-          </CountdownPhase>
-        )}
-
-        {phase === 'rest' && step && next && (
-          <CountdownPhase
-            key={`rest-${i}`} seconds={step.restAfterSec}
-            label={t(step.side === 'left' ? 'Switch sides' : 'Rest')}
-            onTick={(s) => s <= 3 && cue('beep')}
-            onDone={() => { cue('bell'); buzz(200); advance() }}
-            controls={({ add }) => (
-              <div className="session-actions">
-                <button className="btn big" onClick={() => add(REST_EXTEND_SEC)}>+{REST_EXTEND_SEC}s</button>
-                <button className="btn ghost" onClick={advance}>{t('Skip rest')}</button>
-              </div>
-            )}
-          >
-            {({ secLeft }) => <div className="ring-num num">{clock(secLeft)}</div>}
-          </CountdownPhase>
-        )}
-        {phase === 'rest' && step && next && <p className="sub session-next">{t('Up next: {step}', { step: describe(next, t) })}</p>}
+          {phase === 'rest' && step && next && (
+            <CountdownPhase
+              key={`rest-${i}`} seconds={step.restAfterSec}
+              label={t(step.side === 'left' ? 'Switch sides' : 'Rest')}
+              onTick={(s) => s <= 3 && cue('beep')}
+              onDone={() => { cue('bell'); buzz(200); advance() }}
+              controls={({ add }) => (
+                <div className="session-actions">
+                  <button className="btn big" onClick={() => add(REST_EXTEND_SEC)}>+{REST_EXTEND_SEC}s</button>
+                  <button className="btn ghost" onClick={advance}>{t('Skip rest')}</button>
+                </div>
+              )}
+            >
+              {({ secLeft }) => <FinalSeconds secLeft={secLeft} />}
+            </CountdownPhase>
+          )}
+          {phase === 'rest' && step && next && <p className="sub session-next">{t('Up next: {step}', { step: describe(next, t) })}</p>}
+        </div>
       </main>
     </div>
   )
@@ -288,12 +299,12 @@ function Summary({ date, onClose }: { date: string; onClose: () => void }) {
   const data = useStore((s) => s.data)
   const progress = progressOf(plannedItems(data, date), data.logs[date])
   const stats = computeStats(data, date)
-  const pct = Math.round(progress.ratio * 100)
+  const pct = percent(progress.ratio)
   const t = useT()
   return (
     <>
       <div className="session-kicker">{t(pct === 100 ? 'Workout complete' : 'Session ended')}</div>
-      <div className="session-target num">{pct}<small>%</small></div>
+      <div className="session-target num"><span className="burst-anchor">{pct}{pct === 100 && <Burst />}</span><small>%</small></div>
       <p className="sub">{t('{done} of {total} sets done today', { done: progress.done, total: progress.total })}</p>
       <div className="stats3" style={{ width: '100%', maxWidth: 360 }}>
         <div className="stat"><b className="num">+{stats.today?.earned ?? 0}</b><span>{t('points today')}</span></div>

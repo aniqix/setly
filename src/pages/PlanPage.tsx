@@ -69,7 +69,7 @@ export default function PlanPage() {
                 </button>
               </div>
               {isOpen && (
-                <>
+                <div className="reveal">
                   <label className="field" style={{ marginTop: 12 }}>
                     {t('Name')}
                     <input type="text" value={tpl.name} onChange={(e) => upsertTemplate({ ...tpl, name: e.target.value })} />
@@ -105,7 +105,7 @@ export default function PlanPage() {
                   >
                     <Trash2 size={16} /> {t('Delete workout')}
                   </button>
-                </>
+                </div>
               )}
             </section>
           )

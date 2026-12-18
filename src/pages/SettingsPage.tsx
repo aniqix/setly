@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from 'react'
+import { useSyncExternalStore, type MouseEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Download, LogOut, RotateCcw } from 'lucide-react'
 import { useStore } from '../store'
 import { useAuth } from '../auth'
@@ -6,14 +7,31 @@ import { useT } from '../hooks'
 import { cloudEnabled } from '../supabase'
 import { RemindersCard } from '../components/RemindersCard'
 import { ProfileCard } from '../components/ProfileCard'
+import { Seg } from '../components/Seg'
 import { getSyncStatus, onSyncStatus, syncNow } from '../sync'
+import type { Settings } from '../domain/types'
 
 const STATUS_TEXT = {
   idle: 'Not syncing', syncing: 'Syncing…', synced: 'Up to date', offline: 'Offline, will sync later', error: 'Sync failed, will retry',
 } as const
 
 // Each language is named in its own script, so it can be found whichever one is showing.
-const LANGS = [{ value: 'en', label: 'English' }, { value: 'bn', label: 'বাংলা' }] as const
+const LANGS = [{ value: 'en', label: 'English', lang: 'en' }, { value: 'bn', label: 'বাংলা', lang: 'bn' }] as const
+const UNITS = [{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }] as const
+
+/** The new theme spreads as a circle from the tapped button (a View Transition); a plain switch where unsupported. */
+function switchTheme(theme: Settings['theme'], apply: () => void, e: MouseEvent<HTMLElement>) {
+  const root = document.documentElement
+  const go = () => { root.dataset.theme = theme; apply() }
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return go()
+  const r = e.currentTarget.getBoundingClientRect()
+  const x = r.left + r.width / 2
+  const y = r.top + r.height / 2
+  root.style.setProperty('--vt-x', `${x}px`)
+  root.style.setProperty('--vt-y', `${y}px`)
+  root.style.setProperty('--vt-r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`)
+  document.startViewTransition(() => flushSync(go))
+}
 
 export default function SettingsPage() {
   const data = useStore((s) => s.data)
@@ -40,25 +58,17 @@ export default function SettingsPage() {
         <section className="card stack">
           <h2>{t('Appearance, language and units')}</h2>
           <div className="field">{t('Language')}
-            <div className="seg" role="group" aria-label={t('Language')}>
-              {LANGS.map((l) => (
-                <button key={l.value} lang={l.value} aria-pressed={lang === l.value} onClick={() => update({ lang: l.value })}>{l.label}</button>
-              ))}
-            </div>
+            <Seg label={t('Language')} value={lang} options={LANGS} onChange={(v) => update({ lang: v })} />
           </div>
           <div className="field">{t('Theme')}
-            <div className="seg" role="group" aria-label={t('Theme')}>
-              {(['dark', 'light'] as const).map((th) => (
-                <button key={th} aria-pressed={data.settings.theme === th} onClick={() => update({ theme: th })}>{t(th === 'dark' ? 'Dark' : 'Light')}</button>
-              ))}
-            </div>
+            <Seg
+              label={t('Theme')} value={data.settings.theme}
+              options={[{ value: 'dark', label: t('Dark') }, { value: 'light', label: t('Light') }]}
+              onChange={(v, e) => v !== data.settings.theme && switchTheme(v, () => update({ theme: v }), e)}
+            />
           </div>
           <div className="field">{t('Weight unit')}
-            <div className="seg" role="group" aria-label={t('Weight unit')}>
-              {(['kg', 'lb'] as const).map((u) => (
-                <button key={u} aria-pressed={data.settings.unit === u} onClick={() => update({ unit: u })}>{u}</button>
-              ))}
-            </div>
+            <Seg label={t('Weight unit')} value={data.settings.unit} options={UNITS} onChange={(v) => update({ unit: v })} />
           </div>
         </section>
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createStarterData } from './seed'
-import { computeStats, progressOf } from './scoring'
+import { computeStats, percent, progressOf } from './scoring'
 import { addDays, canEditDay, dayKey } from './dates'
-import { plannedItems } from './plan'
+import { freezePast, plannedItems } from './plan'
 import type { AppData } from './types'
 
 // 2026-01-05 is a Monday (Upper = 7 sets: 2+2+1+1+1)
@@ -83,6 +83,22 @@ describe('scoring', () => {
     const items = plannedItems(d, MON)
     const log = { planned: items, done: { 'incline-pushups': [true, true] } }
     expect(progressOf(items, log)).toMatchObject({ done: 2, total: 7 })
+  })
+
+  it('keeps past days as they were when the weekly plan changes later', () => {
+    const SAT = addDays(MON, -2)
+    const d = fresh(SAT)
+    complete(d, SAT)
+    complete(d, MON)
+    freezePast(d, MON) // the store does this before every change
+    d.weekly[0] = 'upper' // Sundays become workout days from now on
+    const s = computeStats(d, MON)
+    expect(s.days[1]).toMatchObject({ hasPlan: false, penalty: 0 })
+    expect(s.streak).toBe(2)
+  })
+
+  it('rounds percentages down, so only a finished day reads 100%', () => {
+    expect([percent(199 / 200), percent(57 / 100), percent(2 / 3), percent(1), percent(0)]).toEqual([99, 57, 66, 100, 0])
   })
 
   it('freezes history when templates change later', () => {

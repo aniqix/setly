@@ -48,7 +48,10 @@ export interface Stats {
   today: DayResult | null
 }
 
-export const multiplierFor = (streak: number) =>
+/** Whole percent, rounded down so 199 of 200 sets never shows as 100%. */
+export const percent = (ratio: number) => Math.floor(ratio * 100 + 1e-9)
+
+export const multiplierFor =(streak: number) =>
   1 + Math.min(streak, MULTIPLIER_MAX_STREAK) * MULTIPLIER_STEP
 
 /**

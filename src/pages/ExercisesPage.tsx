@@ -4,6 +4,7 @@ import { Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useStore } from '../store'
 import type { Exercise, ExerciseType, MuscleGroup } from '../domain/types'
 import { Modal } from '../components/Modal'
+import { Seg } from '../components/Seg'
 import { HowToLink } from '../components/HowToLink'
 import { GROUP_LABEL, TYPE_LABEL, fmtTarget, fmtWeight } from '../format'
 import { useT } from '../hooks'
@@ -94,11 +95,10 @@ function EditExercise({ initial, unit, isNew, onSave, onDelete, onClose }: {
         </label>
 
         <div className="field">{t('Type')}
-          <div className="seg" role="group" aria-label={t('Exercise type')}>
-            {(['reps', 'timed', 'weighted'] as ExerciseType[]).map((type) => (
-              <button key={type} type="button" aria-pressed={e.type === type} onClick={() => patch({ type })}>{t(TYPE_LABEL[type])}</button>
-            ))}
-          </div>
+          <Seg
+            label={t('Exercise type')} value={e.type} onChange={(type) => patch({ type })}
+            options={(['reps', 'timed', 'weighted'] as ExerciseType[]).map((type) => ({ value: type, label: t(TYPE_LABEL[type]) }))}
+          />
         </div>
 
         <label className="field">{t('Muscle group')}

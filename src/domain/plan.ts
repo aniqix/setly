@@ -1,5 +1,5 @@
 import type { AppData, Exercise, PlannedItem, Template } from './types'
-import { dowOf } from './dates'
+import { addDays, dowOf } from './dates'
 
 export function templateIdFor(data: AppData, date: string): string | null {
   if (date in data.overrides) return data.overrides[date]
@@ -25,6 +25,11 @@ export function resolvePlan(data: AppData, date: string): PlannedItem[] {
 /** The logged snapshot wins, so editing a template never rewrites history. */
 export function plannedItems(data: AppData, date: string): PlannedItem[] {
   return data.logs[date]?.planned ?? resolvePlan(data, date)
+}
+
+/** Snapshot every untouched past day, so a later change to the week or a workout cannot rewrite its score. */
+export function freezePast(data: AppData, today: string) {
+  for (let d = data.startedOn; d < today; d = addDays(d, 1)) data.logs[d] ??= { planned: resolvePlan(data, d), done: {} }
 }
 
 export function exerciseById(data: AppData, id: string): Exercise | undefined {

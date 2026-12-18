@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { AppData, DayLog, Exercise, Settings, Template } from './domain/types'
 import { canEditDay, dayKey } from './domain/dates'
-import { plannedItems, resolvePlan } from './domain/plan'
+import { freezePast, plannedItems, resolvePlan } from './domain/plan'
 import { createStarterData } from './domain/seed'
 import { mergePlan, type ImportSummary, type ParsedPlan } from './domain/importPlan'
 
@@ -43,6 +43,7 @@ export const useStore = create<Store>((set, get) => {
   /** Apply a change to a draft copy, stamp it and persist. */
   const commit = (fn: (draft: AppData) => void) => {
     const draft = structuredClone(get().data)
+    freezePast(draft, dayKey())
     fn(draft)
     draft.updatedAt = Date.now()
     set({ data: draft })
